@@ -1,0 +1,73 @@
+from pydantic import BaseModel, Field, ConfigDict, EmailStr, SecretStr
+from decimal import Decimal
+from typing import Annotated
+from datetime import datetime
+
+
+class CategoryCreate(BaseModel):
+    name: Annotated[str, Field(min_length=3, max_length=50, description="Category name (3-50 characters)")]
+    parent_id: Annotated[int | None, Field(default=None, description="Parent category ID (optional)")]
+
+
+class Category(BaseModel):
+    id: Annotated[int, Field(description="Category ID")]
+    name: Annotated[str, Field(description="Category name")]
+    parent_id: Annotated[int | None, Field(default=None, description="Parent category ID (optional)")]
+    is_active: Annotated[bool, Field(description="Category activity status")]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ProductCreate(BaseModel):
+    name: Annotated[str, Field(min_length=3, max_length=100, description="Product name (3-100 characters)")]
+    description: Annotated[str | None, Field(default=None, max_length=500, description="Product description (max 500 characters)")]
+    price: Annotated[Decimal, Field(gt=0, decimal_places=2, description="Product price (greater than 0)")]
+    image_url: Annotated[str | None, Field(default=None, max_length=200, description="Product image URL")]
+    stock: Annotated[int, Field(ge=0, description="Stock quantity (greater than or equal to 0)")]
+    category_id: Annotated[int, Field(description="Product category ID")]
+
+
+class Product(BaseModel):
+    id: Annotated[int, Field(description="Product ID")]
+    name: Annotated[str, Field(description="Product name")]
+    description: Annotated[str | None, Field(default=None, description="Product description")]
+    price: Annotated[Decimal, Field(gt=0, decimal_places=2, description="Product price")]
+    image_url: Annotated[str | None, Field(default=None, description="Product image URL")]
+    stock: Annotated[int, Field(description="Stock quantity")]
+    category_id: Annotated[int, Field(description="Product category ID")]
+    is_active: Annotated[bool, Field(description="Product activity status")]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UserCreate(BaseModel):
+    email: Annotated[EmailStr, Field(description="User email")]
+    password: Annotated[SecretStr, Field(min_length=8, description="Password (min 8 characters)")]
+    role: Annotated[str, Field(default="buyer", pattern="^(buyer|seller)$", description="Role: 'buyer' or 'seller'")]
+
+class User(BaseModel):
+    id: Annotated[int, Field(description="User ID")]
+    email: Annotated[EmailStr, Field(description="User email")]
+    is_active: Annotated[bool, Field(description="User activity status")]
+    role: Annotated[str, Field(description="Role: 'buyer' or 'seller'")]
+
+    model_config = ConfigDict(from_attributes=True)
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str
+
+
+class ReviewCreate(BaseModel):
+    product_id: Annotated[int, Field(description="Product ID")]
+    comment: Annotated[str, Field(description="Review comment")]
+    grade: Annotated[int, Field(ge=1, le=5, description="Product grade (1 to 5)")]
+
+class Review(BaseModel):
+    id: Annotated[int, Field(description="Review ID")]
+    user_id: Annotated[int, Field(description="User ID")]
+    product_id: Annotated[int, Field(description="Product ID")]
+    comment: Annotated[str, Field(description="Review comment")]
+    comment_date: Annotated[datetime, Field(description="Review timestamp")]
+    grade: Annotated[int, Field(ge=1, le=5, description="Product grade (1 to 5)")]
+    is_active: Annotated[bool, Field(description="Review activity status")]
+

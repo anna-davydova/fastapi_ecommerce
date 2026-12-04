@@ -1,0 +1,7 @@
+.idea/
+.venv/
+.env
+*.ini
+!alembic.ini
+*.log
+__pycache__/

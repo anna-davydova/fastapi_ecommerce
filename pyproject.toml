@@ -1,0 +1,17 @@
+[project]
+name = "fastapi-ecommerce"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "fastapi>=0.162.0",
+    "greenlet>=3.5.6",
+    "pwdlib[argon2]>=0.4.0",
+    "pydantic[email]>=2.14.3",
+    "pyjwt>=2.15.1",
+    "python-dotenv>=1.2.4",
+    "python-multipart>=0.0.33",
+    "sqlalchemy>=2.1.6",
+    "uvicorn>=0.54.0",
+]
