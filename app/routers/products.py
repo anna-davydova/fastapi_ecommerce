@@ -8,6 +8,7 @@ from app.schemas import Product as ProductSchema, ProductCreate
 from app.db_depends import get_async_db
 from app.models.users import User as UserModel
 from app.auth import RoleChecker
+from app.routers.utils import get_product_obj, get_category_obj
 
 router = APIRouter(
     prefix="/products",
@@ -17,7 +18,7 @@ router = APIRouter(
 
 @router.get("/", response_model=list[ProductSchema])
 async def get_all_products(db: AsyncSession = Depends(get_async_db)) -> list[ProductModel]:
-    """Returns all active products."""
+    """Return all active products."""
     stmt = select(ProductModel).join(CategoryModel).where(
         ProductModel.is_active == True,
         CategoryModel.is_active == True,
@@ -33,10 +34,8 @@ async def create_product(
         db: AsyncSession = Depends(get_async_db),
         current_user: UserModel = Depends(RoleChecker(["seller"]))
 ) -> ProductModel:
-    """Creates a new product associated with the current seller ('seller' role only)."""
-    stmt_category = select(CategoryModel).where(CategoryModel.id == product.category_id,
-                                                CategoryModel.is_active == True)
-    db_category = await db.scalar(stmt_category)
+    """Create a new product associated with the current seller ('seller' role only)."""
+    db_category = await get_category_obj(value=product.category_id, db=db)
     if db_category is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Category not found or inactive")
 
@@ -49,10 +48,8 @@ async def create_product(
 
 @router.get("/category/{category_id}", response_model=list[ProductSchema])
 async def get_products_by_category(category_id: int, db: AsyncSession = Depends(get_async_db)) -> list[ProductModel]:
-    """Returns all products by category."""
-    stmt_category = select(CategoryModel).where(CategoryModel.id == category_id,
-                                                CategoryModel.is_active == True)
-    db_category = await db.scalar(stmt_category)
+    """Return all products by category."""
+    db_category = await get_category_obj(value=category_id, db=db)
     if db_category is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found or inactive")
 
@@ -64,16 +61,12 @@ async def get_products_by_category(category_id: int, db: AsyncSession = Depends(
 
 @router.get("/{product_id}", response_model=ProductSchema)
 async def get_product(product_id: int, db: AsyncSession = Depends(get_async_db)) -> ProductModel:
-    """Returns a product by ID."""
-    stmt_product = select(ProductModel).where(ProductModel.id == product_id,
-                                              ProductModel.is_active == True)
-    db_product = await db.scalar(stmt_product)
+    """Return a product by ID."""
+    db_product = await get_product_obj(value=product_id, db=db)
     if db_product is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found or inactive")
 
-    stmt_category = select(CategoryModel).where(CategoryModel.id == db_product.category_id,
-                                                CategoryModel.is_active == True)
-    category = await db.scalar(stmt_category)
+    category = await get_category_obj(value=db_product.category_id, db=db)
     if category is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found or inactive")
 
@@ -87,18 +80,14 @@ async def update_product(
         db: AsyncSession = Depends(get_async_db),
         current_user: UserModel = Depends(RoleChecker(["seller", "admin"]))
 ) -> ProductModel:
-    """Updates a product owned by the current seller ('seller' role only)."""
-    stmt_product = select(ProductModel).where(ProductModel.id == product_id,
-                                              ProductModel.is_active == True)
-    db_product = await db.scalar(stmt_product)
+    """Update a product owned by the current seller ('seller' and 'admin' roles only)."""
+    db_product = await get_product_obj(value=product_id, db=db)
     if db_product is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found or inactive")
     if db_product.seller_id != current_user.id and current_user.role == "seller":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only update your own products")
 
-    stmt_category = select(CategoryModel).where(CategoryModel.id == product.category_id,
-                                                CategoryModel.is_active == True)
-    db_category = await db.scalar(stmt_category)
+    db_category = await get_category_obj(value=product.category_id, db=db)
     if db_category is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Category not found or inactive")
 
@@ -116,10 +105,8 @@ async def delete_product(
         db: AsyncSession = Depends(get_async_db),
         current_user: UserModel = Depends(RoleChecker(["seller", "admin"]))
 ) -> ProductModel:
-    """Soft-deletes a product by ID owned by the current seller ('seller' role only)."""
-    stmt_product = select(ProductModel).where(ProductModel.id == product_id,
-                                              ProductModel.is_active == True)
-    db_product = await db.scalar(stmt_product)
+    """Soft-delete a product by ID owned by the current seller ('seller' and 'admin' roles only)."""
+    db_product = await get_product_obj(value=product_id, db=db)
     if db_product is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found or inactive")
     if db_product.seller_id != current_user.id and current_user.role == "seller":

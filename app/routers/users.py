@@ -18,7 +18,7 @@ router = APIRouter(
 
 @router.post("/", response_model=UserSchema, status_code=status.HTTP_201_CREATED)
 async def create_user(user: UserCreate, db: AsyncSession = Depends(get_async_db)) -> UserModel:
-    """Creates a new user with the role of 'buyer' or 'seller'."""
+    """Create a new user with the role of 'buyer' or 'seller'."""
     stmt_email = select(UserModel).where(UserModel.email == user.email)
     email: UserModel | None = await db.scalar(stmt_email)
     if email:
@@ -39,7 +39,7 @@ async def login_user(
         form_data: OAuth2PasswordRequestForm = Depends(),
         db: AsyncSession = Depends(get_async_db)
 ) -> dict[str, str]:
-    """Authenticates a user and returns access and refresh tokens."""
+    """Authenticate a user and return access and refresh tokens."""
     stmt = select(UserModel).where(UserModel.email == form_data.username,
                                    UserModel.is_active == True)
     user = await db.scalar(stmt)
@@ -56,7 +56,7 @@ async def login_user(
 
 @router.post("/refresh-token")
 async def refresh_token(body: RefreshTokenRequest, db: AsyncSession = Depends(get_async_db)) -> dict[str, str]:
-    """Issues a new refresh token using the old refresh token."""
+    """Issue a new refresh token using the existing refresh token."""
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate refresh token",
@@ -96,7 +96,7 @@ async def refresh_token(body: RefreshTokenRequest, db: AsyncSession = Depends(ge
 
 @router.post("/access-token")
 async def access_token(body: RefreshTokenRequest, db: AsyncSession = Depends(get_async_db)) -> dict[str, str]:
-    """Issues a new access token using the current refresh token."""
+    """Issue a new access token using the current refresh token."""
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate refresh token",

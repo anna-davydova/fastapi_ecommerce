@@ -12,9 +12,10 @@ class UserAlreadyExistsError(Exception):
 
 
 async def create_admin():
-    """
-    Creates a new admin user.
-    uv run python -m app.cli
+    """Create a new admin user.
+
+    Run from the project root:
+        uv run python -m app.cli
     """
     email = input("Enter email: ")
     password = getpass("Enter password: ")

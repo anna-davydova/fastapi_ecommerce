@@ -36,6 +36,7 @@ class Product(BaseModel):
     stock: Annotated[int, Field(description="Stock quantity")]
     category_id: Annotated[int, Field(description="Product category ID")]
     is_active: Annotated[bool, Field(description="Product activity status")]
+    rating: Annotated[float, Field(description="Product rating")]
 
     model_config = ConfigDict(from_attributes=True)
 

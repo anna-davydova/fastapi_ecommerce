@@ -20,17 +20,17 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="users/token")
 
 
 def hash_password(password: str) -> str:
-    """Hashes a password using Argon2."""
+    """Hash a password using Argon2."""
     return password_hash.hash(password)
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verifies a password against the stored hash."""
+    """Verify a password against the stored hash."""
     return password_hash.verify(plain_password, hashed_password)
 
 
 def create_access_token(data: dict) -> str:
-    """Creates a JWT token."""
+    """Create a JWT access token."""
     to_encode = data.copy()
 
     expire = datetime.now(timezone.utc) + timedelta(
@@ -49,7 +49,7 @@ def create_access_token(data: dict) -> str:
 
 
 def create_refresh_token(data: dict) -> str:
-    """Creates a refresh token with a long lifespan and token_type='refresh'."""
+    """Create a JWT refresh token."""
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
     to_encode.update({
@@ -64,7 +64,7 @@ def create_refresh_token(data: dict) -> str:
 
 
 async def get_current_user(token: str = Depends(oauth2_scheme), db: AsyncSession = Depends(get_async_db)) -> UserModel:
-    """Verifies a JWT token and returns the current user from the database."""
+    """Verify a JWT token and return the current user from the database."""
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -102,7 +102,7 @@ class RoleChecker:
         self.roles = roles
 
     def __call__(self, current_user: UserModel = Depends(get_current_user)):
-        """Returns the current user if they have the allowed role."""
+        """Return the current user if they have an allowed role."""
         if current_user.role not in self.roles:
             role = "role" if len(self.roles) == 1 else "roles"
             message = f"Only users with {', '.join(self.roles)} {role} can perform this action"

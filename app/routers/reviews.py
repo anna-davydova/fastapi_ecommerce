@@ -8,6 +8,7 @@ from app.models.products import Product as ProductModel
 from app.models.users import User as UserModel
 from app.db_depends import get_async_db
 from app.auth import RoleChecker
+from app.routers.utils import get_product_obj, update_product_rating
 
 router = APIRouter(
     prefix="/reviews",
@@ -15,20 +16,9 @@ router = APIRouter(
 )
 
 
-async def update_product_rating(product_id: int, db: AsyncSession) -> None:
-    """Updates product rating after adding a new review"""
-    product = await db.get(ProductModel, product_id)
-    stmt_rating = select(func.avg(ReviewModel.grade)).where(ReviewModel.product_id == product_id,
-                                                            ReviewModel.is_active == True)
-    rating = await db.scalar(stmt_rating)
-    product.rating = rating or 0.0
-    await db.commit()
-    await db.refresh(product)
-
-
 @router.get("/", response_model=list[ReviewSchema])
 async def get_all_reviews(db: AsyncSession = Depends(get_async_db)) -> list[ReviewModel]:
-    """Returns all active reviews."""
+    """Return all active reviews."""
     stmt = select(ReviewModel).join(ProductModel).where(ReviewModel.is_active == True,
                                                         ProductModel.is_active == True)
     reviews = await db.scalars(stmt)
@@ -37,10 +27,8 @@ async def get_all_reviews(db: AsyncSession = Depends(get_async_db)) -> list[Revi
 
 @router.get("/products/{product_id}/reviews", response_model=list[ReviewSchema])
 async def get_product_reviews(product_id: int, db: AsyncSession = Depends(get_async_db)) -> list[ReviewModel]:
-    """Returns all reviews of the product."""
-    stmt_product = select(ProductModel).where(ProductModel.id == product_id,
-                                              ProductModel.is_active == True)
-    product = await db.scalar(stmt_product)
+    """Return all reviews of the product."""
+    product = await get_product_obj(value=product_id, db=db)
     if product is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found or inactive")
     stmt_reviews = select(ReviewModel).where(ReviewModel.product_id == product_id,
@@ -55,10 +43,8 @@ async def create_review(
         db: AsyncSession = Depends(get_async_db),
         current_user: UserModel = Depends(RoleChecker(["buyer"]))
 ) -> ReviewModel:
-    """Creates a new review of the product associated with the current buyer ('buyer' role only)."""
-    stmt_product = select(ProductModel).where(ProductModel.id == review.product_id,
-                                              ProductModel.is_active == True)
-    product = await db.scalar(stmt_product)
+    """Create a new review of the product associated with the current buyer ('buyer' role only)."""
+    product = await get_product_obj(value=review.product_id, db=db)
     if product is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Product not found or inactive")
     new_review = ReviewModel(**review.model_dump(), user_id=current_user.id)
@@ -74,6 +60,7 @@ async def delete_review(
         db: AsyncSession = Depends(get_async_db),
         current_user: UserModel = Depends(RoleChecker(["admin"]))
 ) -> dict[str, str]:
+    """Soft-delete a review by ID ('admin' role only)."""
     stmt_review = select(ReviewModel).where(ReviewModel.id == review_id,
                                             ReviewModel.is_active == True)
     review = await db.scalar(stmt_review)

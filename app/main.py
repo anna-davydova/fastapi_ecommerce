@@ -13,5 +13,5 @@ app.include_router(reviews.router)
 
 @app.get("/")
 async def root():
-    """Root endpoint. Returns a welcome message."""
+    """Root endpoint. Return a welcome message."""
     return {"message": "Welcome to the E-commerce API!"}

@@ -7,6 +7,7 @@ from app.schemas import Category as CategorySchema, CategoryCreate
 from app.db_depends import get_async_db
 from app.models.users import User as UserModel
 from app.auth import RoleChecker
+from app.routers.utils import get_category_obj
 
 router = APIRouter(
     prefix="/categories",
@@ -16,7 +17,7 @@ router = APIRouter(
 
 @router.get("/", response_model=list[CategorySchema])
 async def get_all_categories(db: AsyncSession = Depends(get_async_db)) -> list[CategoryModel]:
-    """Returns all active categories."""
+    """Return all active categories."""
     stmt = select(CategoryModel).where(CategoryModel.is_active == True)
     result = await db.scalars(stmt)
     categories = result.all()
@@ -29,14 +30,11 @@ async def create_category(
         db: AsyncSession = Depends(get_async_db),
         current_user: UserModel = Depends(RoleChecker(["admin"]))
 ) -> CategoryModel:
-    """Creates a new category."""
+    """Create a new category ('admin' role only)."""
     if category.parent_id is not None:
-        stmt = select(CategoryModel).where(CategoryModel.id == category.parent_id,
-                                           CategoryModel.is_active == True)
-        result = await db.scalars(stmt)
-        parent = result.one_or_none()
+        parent = await get_category_obj(value=category.parent_id,db=db)
         if parent is None:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Parent category not found")
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Parent category not found or inactive")
 
     db_category = CategoryModel(**category.model_dump())
     db.add(db_category)
@@ -50,21 +48,15 @@ async def update_category(
         db: AsyncSession = Depends(get_async_db),
         current_user: UserModel = Depends(RoleChecker(["admin"]))
 ) -> CategoryModel:
-    """Updates a category by ID."""
-    stmt = select(CategoryModel).where(CategoryModel.id == category_id,
-                                       CategoryModel.is_active == True)
-    result = await db.scalars(stmt)
-    db_category: CategoryModel | None = result.one_or_none()
+    """Update a category by ID ('admin' role only)."""
+    db_category = await get_category_obj(value=category_id, db=db)
     if db_category is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found or inactive")
 
     if category.parent_id is not None:
-        stmt_parent = select(CategoryModel).where(CategoryModel.id == category.parent_id,
-                                                  CategoryModel.is_active == True)
-        result_parent = await db.scalars(stmt_parent)
-        parent: CategoryModel | None = result_parent.one_or_none()
+        parent = await get_category_obj(value=category.parent_id, db=db)
         if parent is None:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Parent category not found")
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Parent category not found or inactive")
         if parent.id == category_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Category cannot be its own parent")
 
@@ -83,12 +75,10 @@ async def delete_category(
         db: AsyncSession = Depends(get_async_db),
         current_user: UserModel = Depends(RoleChecker(["admin"]))
 ) -> CategoryModel:
-    """Soft-deletes a category by ID."""
-    stmt = select(CategoryModel).where(CategoryModel.id == category_id)
-    result = await db.scalars(stmt)
-    category: CategoryModel | None = result.one_or_none()
+    """Soft-delete a category by ID ('admin' role only)."""
+    category = await get_category_obj(value=category_id, db=db)
     if category is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found or inactive")
 
     stmt_upd = update(CategoryModel).where(CategoryModel.id == category_id).values(is_active=False)
     await db.execute(stmt_upd)
