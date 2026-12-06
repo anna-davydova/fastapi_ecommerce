@@ -1,17 +1,19 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from sqlalchemy.orm import Mapped
-from typing import Any
+from typing import Any, TypeVar
 
 from app.database import Base
 from app.models.categories import Category as CategoryModel
 from app.models.products import Product as ProductModel
 from app.models.reviews import Review as ReviewModel
 
+ModelType = TypeVar("ModelType", bound=Base)
+
 
 async def get_active_obj(
         value: Any,
-        model: type[Base],
+        model: type[ModelType],
         column: Mapped[Any],
         db: AsyncSession
 ) -> Base | None:
@@ -22,7 +24,7 @@ async def get_active_obj(
     return result
 
 
-async def get_category_obj(value: Any, db: AsyncSession) -> CategoryModel | None:
+async def get_category_obj(value: Any, db: AsyncSession) -> ModelType | None:
     """Return an active category by its ID, or None if not found."""
     result = await get_active_obj(
         value=value,
@@ -33,7 +35,7 @@ async def get_category_obj(value: Any, db: AsyncSession) -> CategoryModel | None
     return result
 
 
-async def get_product_obj(value: Any, db: AsyncSession) -> ProductModel | None:
+async def get_product_obj(value: Any, db: AsyncSession) -> ModelType | None:
     """Return an active product by its ID, or None if not found."""
     result = await get_active_obj(
         value=value,

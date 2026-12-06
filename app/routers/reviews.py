@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, status, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
+from sqlalchemy import select
 
 from app.schemas import Review as ReviewSchema, ReviewCreate
 from app.models.reviews import Review as ReviewModel
@@ -58,7 +58,7 @@ async def create_review(
 async def delete_review(
         review_id: int,
         db: AsyncSession = Depends(get_async_db),
-        current_user: UserModel = Depends(RoleChecker(["admin"]))
+        current_user: UserModel = Depends(RoleChecker(["admin", "buyer"]))
 ) -> dict[str, str]:
     """Soft-delete a review by ID ('admin' role only)."""
     stmt_review = select(ReviewModel).where(ReviewModel.id == review_id,
@@ -66,6 +66,8 @@ async def delete_review(
     review = await db.scalar(stmt_review)
     if review is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Review not found or inactive")
+    if current_user.role == "buyer" and review.user_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only delete your own reviews")
     review.is_active = False
     await db.commit()
     await update_product_rating(review.product_id, db)
