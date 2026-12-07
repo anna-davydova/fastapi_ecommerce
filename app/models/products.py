@@ -3,14 +3,14 @@ from sqlalchemy import Integer, String, Numeric, ForeignKey, Float, text
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from app.models.base import BaseId, IsActiveMixin
+from app.models.base import BaseId, IsActiveMixin, TimestampMixin
 
 if TYPE_CHECKING:
     from .categories import Category
     from .users import User
     from .reviews import Review
 
-class Product(BaseId, IsActiveMixin):
+class Product(BaseId, IsActiveMixin, TimestampMixin):
     __tablename__ = "products"
 
     name: Mapped[str] = mapped_column(String(100), nullable=False)

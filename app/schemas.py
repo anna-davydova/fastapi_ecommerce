@@ -37,8 +37,16 @@ class Product(BaseModel):
     category_id: Annotated[int, Field(description="Product category ID")]
     is_active: Annotated[bool, Field(description="Product activity status")]
     rating: Annotated[float, Field(description="Product rating")]
+    created_at: Annotated[datetime, Field(description="Created date")]
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class ProductList(BaseModel):
+    items: Annotated[list[Product], Field(description="Products on the current page")]
+    total: Annotated[int, Field(ge=0, description="Total number of products")]
+    page: Annotated[int, Field(ge=1, description="Page number")]
+    page_size: Annotated[int, Field(ge=1, description="Number of products per page")]
 
 
 class UserCreate(BaseModel):

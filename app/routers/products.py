@@ -1,10 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update
+from sqlalchemy import select, update, func
 
 from app.models.products import Product as ProductModel
 from app.models.categories import Category as CategoryModel
-from app.schemas import Product as ProductSchema, ProductCreate
+from app.schemas import Product as ProductSchema, ProductCreate, ProductList
 from app.db_depends import get_async_db
 from app.models.users import User as UserModel
 from app.auth import RoleChecker
@@ -16,16 +16,56 @@ router = APIRouter(
 )
 
 
-@router.get("/", response_model=list[ProductSchema])
-async def get_all_products(db: AsyncSession = Depends(get_async_db)) -> list[ProductModel]:
+@router.get("/", response_model=ProductList)
+async def get_all_products(
+        page: int = Query(1, ge=1),
+        page_size: int = Query(20, ge=1, le=100),
+        category_id: int | None = Query(None),
+        min_price: float | None = Query(None, ge=0),
+        max_price: float | None = Query(None, ge=0),
+        in_stock: bool | None = Query(None),
+        seller_id: int | None = Query(None),
+        created_at: bool | None = Query(None),
+        db: AsyncSession = Depends(get_async_db)
+) -> ProductList:
     """Return all active products."""
-    stmt = select(ProductModel).join(CategoryModel).where(
-        ProductModel.is_active == True,
-        CategoryModel.is_active == True,
-        ProductModel.stock > 0
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="min_price must not be greater than max_price",
+        )
+
+    filters = [ProductModel.is_active == True]
+    if category_id is not None:
+        filters.append(ProductModel.category_id == category_id)
+    if min_price is not None:
+        filters.append(ProductModel.price >= min_price)
+    if max_price is not None:
+        filters.append(ProductModel.price <= max_price)
+    if in_stock is not None:
+        filters.append(ProductModel.stock > 0 if in_stock else ProductModel.stock == 0)
+    if seller_id is not None:
+        filters.append(ProductModel.seller_id == seller_id)
+
+    sort = ProductModel.created_at if created_at else ProductModel.id
+
+    total_stmt = select(func.count()).select_from(ProductModel).where(*filters)
+    total = await db.scalar(total_stmt) or 0
+
+    products_stmt = (
+        select(ProductModel)
+        .where(*filters)
+        .order_by(sort)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
     )
-    result = await db.scalars(stmt)
-    return list(result.all())
+    items = (await db.scalars(products_stmt)).all()
+    return ProductList(
+        items=list(items),
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
 
 
 @router.post("/", response_model=ProductSchema, status_code=status.HTTP_201_CREATED)
