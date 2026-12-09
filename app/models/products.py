@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import Integer, String, Numeric, ForeignKey, Float, text
+from sqlalchemy import Integer, String, Numeric, ForeignKey, Float, text, Computed, Index
+from sqlalchemy.dialects.postgresql import TSVECTOR
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
@@ -22,6 +23,19 @@ class Product(BaseId, IsActiveMixin, TimestampMixin):
     seller_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
     rating: Mapped[float] = mapped_column(Float, nullable=False, default=0.0, server_default=text('0'))
 
+    tsv: Mapped[TSVECTOR] = mapped_column(
+        TSVECTOR,
+        Computed(
+            """
+            setweight(to_tsvector('english', coalesce(name, '')), 'A')
+            || 
+            setweight(to_tsvector('english', coalesce(description, '')), 'B')
+            """,
+            persisted=True,
+        ),
+        nullable=False,
+    )
+
     category: Mapped["Category"] = relationship(
         "Category",
         back_populates="products"
@@ -34,4 +48,8 @@ class Product(BaseId, IsActiveMixin, TimestampMixin):
     reviews: Mapped[list["Review"]] = relationship(
         "Review",
         back_populates="product"
+    )
+
+    __table_args__ = (
+        Index("ix_products_tsv_gin", "tsv", postgresql_using="gin"),
     )
