@@ -80,3 +80,32 @@ class Review(BaseModel):
     grade: Annotated[int, Field(ge=1, le=5, description="Product grade (1 to 5)")]
     is_active: Annotated[bool, Field(description="Review activity status")]
 
+
+class CartItemBase(BaseModel):
+    product_id: Annotated[int, Field(description="Product ID")]
+    quantity: Annotated[int, Field(ge=1, description="Product quantity")]
+
+
+class CartItemCreate(CartItemBase):
+    pass
+
+
+class CartItemUpdate(BaseModel):
+    quantity: Annotated[int, Field(ge=1, description="New product quantity")]
+
+
+class CartItem(BaseModel):
+    id: Annotated[int, Field(description="Cart item ID")]
+    quantity: Annotated[int, Field(ge=1, description="Product quantity")]
+    product: Annotated[Product, Field(description="Product information")]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class Cart(BaseModel):
+    user_id: Annotated[int, Field(description="User ID")]
+    items: Annotated[list[CartItem], Field(default_factory=list, description="Cart items")]
+    total_quantity: Annotated[int, Field(ge=0, description="Total product quantity")]
+    total_price: Annotated[Decimal, Field(ge=0, description="Total product price")]
+
+    model_config = ConfigDict(from_attributes=True)

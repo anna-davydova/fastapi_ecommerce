@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from .categories import Category
     from .users import User
     from .reviews import Review
+    from .cart_items import CartItem
 
 class Product(BaseId, IsActiveMixin, TimestampMixin):
     __tablename__ = "products"
@@ -44,11 +45,17 @@ class Product(BaseId, IsActiveMixin, TimestampMixin):
         "User",
         back_populates="products"
     )
-
     reviews: Mapped[list["Review"]] = relationship(
         "Review",
         back_populates="product"
     )
+
+    cart_items: Mapped[list["CartItem"]] = relationship(
+        "CartItem",
+        back_populates="product",
+        cascade="all, delete-orphan"
+    )
+
 
     __table_args__ = (
         Index("ix_products_tsv_gin", "tsv", postgresql_using="gin"),

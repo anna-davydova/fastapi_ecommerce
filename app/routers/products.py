@@ -3,7 +3,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update, func, desc
 
 from app.models.products import Product as ProductModel
-from app.models.categories import Category as CategoryModel
 from app.schemas import Product as ProductSchema, ProductCreate, ProductList
 from app.db_depends import get_async_db
 from app.models.users import User as UserModel
@@ -65,7 +64,7 @@ async def get_all_products(
         products_stmt = (
             select(ProductModel, rank_col)
             .where(*filters)
-            .order_by(desc(rank_col), ProductModel.id)
+            .order_by(desc(rank_col), sort)
             .offset((page - 1) * page_size)
             .limit(page_size)
         )

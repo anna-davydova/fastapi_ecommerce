@@ -1,3 +1,4 @@
+from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from sqlalchemy.orm import Mapped
@@ -55,3 +56,13 @@ async def update_product_rating(product_id: int, db: AsyncSession) -> None:
     product.rating = rating or 0.0
     await db.commit()
     await db.refresh(product)
+
+
+async def ensure_product_available(product_id: int, db: AsyncSession) -> None:
+    """Check if a product exists and is active."""
+    product = await get_product_obj(product_id, db)
+    if not product:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Product not found or inactive",
+        )

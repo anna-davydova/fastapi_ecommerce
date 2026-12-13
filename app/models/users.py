@@ -7,6 +7,7 @@ from app.models.base import BaseId, IsActiveMixin
 if TYPE_CHECKING:
     from .products import Product
     from .reviews import Review
+    from .cart_items import CartItem
 
 
 class User(BaseId, IsActiveMixin):
@@ -24,4 +25,10 @@ class User(BaseId, IsActiveMixin):
     reviews: Mapped[list["Review"]] = relationship(
         "Review",
         back_populates="user"
+    )
+
+    cart_items: Mapped[list["CartItem"]] = relationship(
+        "CartItem",
+        back_populates="user",
+        cascade="all, delete-orphan"
     )
