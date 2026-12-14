@@ -20,7 +20,8 @@ class Category(BaseModel):
 
 class ProductCreate(BaseModel):
     name: Annotated[str, Field(min_length=3, max_length=100, description="Product name (3-100 characters)")]
-    description: Annotated[str | None, Field(default=None, max_length=500, description="Product description (max 500 characters)")]
+    description: Annotated[
+        str | None, Field(default=None, max_length=500, description="Product description (max 500 characters)")]
     price: Annotated[Decimal, Field(gt=0, decimal_places=2, description="Product price (greater than 0)")]
     image_url: Annotated[str | None, Field(default=None, max_length=200, description="Product image URL")]
     stock: Annotated[int, Field(ge=0, description="Stock quantity (greater than or equal to 0)")]
@@ -54,6 +55,7 @@ class UserCreate(BaseModel):
     password: Annotated[SecretStr, Field(min_length=8, description="Password (min 8 characters)")]
     role: Annotated[str, Field(default="buyer", pattern="^(buyer|seller)$", description="Role: 'buyer' or 'seller'")]
 
+
 class User(BaseModel):
     id: Annotated[int, Field(description="User ID")]
     email: Annotated[EmailStr, Field(description="User email")]
@@ -61,6 +63,7 @@ class User(BaseModel):
     role: Annotated[str, Field(description="Role: 'buyer' or 'seller'")]
 
     model_config = ConfigDict(from_attributes=True)
+
 
 class RefreshTokenRequest(BaseModel):
     refresh_token: str
@@ -70,6 +73,7 @@ class ReviewCreate(BaseModel):
     product_id: Annotated[int, Field(description="Product ID")]
     comment: Annotated[str, Field(description="Review comment")]
     grade: Annotated[int, Field(ge=1, le=5, description="Product grade (1 to 5)")]
+
 
 class Review(BaseModel):
     id: Annotated[int, Field(description="Review ID")]
@@ -107,5 +111,37 @@ class Cart(BaseModel):
     items: Annotated[list[CartItem], Field(default_factory=list, description="Cart items")]
     total_quantity: Annotated[int, Field(ge=0, description="Total product quantity")]
     total_price: Annotated[Decimal, Field(ge=0, description="Total product price")]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class OrderItem(BaseModel):
+    id: Annotated[int, Field(description="Order item ID")]
+    product_id: Annotated[int, Field(description="Product ID")]
+    quantity: Annotated[int, Field(description="Product quantity")]
+    unit_price: Annotated[Decimal, Field(ge=0, description="Unit price at the time of purchase")]
+    total_price: Annotated[Decimal, Field(ge=0, description="Total price for the item")]
+    product: Annotated[Product | None, Field(None, description="Product information")]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class Order(BaseModel):
+    id: Annotated[int, Field(description="Order ID")]
+    user_id: Annotated[int, Field(description="User ID")]
+    status: Annotated[str, Field(description="Order status")]
+    total_amount: Annotated[Decimal, Field(ge=0, description="Total order price")]
+    created_at: Annotated[datetime, Field(description="Created date")]
+    updated_at: Annotated[datetime | None, Field(None, description="Updated date")]
+    items: Annotated[list[OrderItem], Field(default_factory=list, description="List of items")]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class OrderList(BaseModel):
+    items: Annotated[list[Order], Field(default_factory=list, description="Order items on the current page")]
+    total: Annotated[int, Field(ge=0, description="Total number of items")]
+    page: Annotated[int, Field(ge=1, description="Page number")]
+    page_size: Annotated[int, Field(ge=1, description="Number of products per page")]
 
     model_config = ConfigDict(from_attributes=True)

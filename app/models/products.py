@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from .users import User
     from .reviews import Review
     from .cart_items import CartItem
+    from .orders import OrderItem
 
 class Product(BaseId, IsActiveMixin, TimestampMixin):
     __tablename__ = "products"
@@ -54,6 +55,11 @@ class Product(BaseId, IsActiveMixin, TimestampMixin):
         "CartItem",
         back_populates="product",
         cascade="all, delete-orphan"
+    )
+
+    order_items: Mapped[list["OrderItem"]] = relationship(
+        "OrderItem",
+        back_populates="product"
     )
 
 
