@@ -5,3 +5,4 @@
 !alembic.ini
 *.log
 __pycache__/
+media/
